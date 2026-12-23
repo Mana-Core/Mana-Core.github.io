@@ -1,160 +1,122 @@
 <script setup lang="ts">
-// "Mana Core" as a vessel: the lettering masks a pool of animated mana
-// (waves, bubbles, sparkles) tinted by the --mc-accent-* theme colors.
-// Geometry is tuned for Inter 700 at 100px with -3.5px tracking.
-const W = 520
-const H = 120
-// The baseline arches up 10px in the middle; the liquid stays level.
-const ARC = 'M6 100 Q260 80 514 100'
-const SURFACE = 46 // caps span y≈16 (middle) to y≈100 (ends)
-// Hard shadow layers behind the lettering, nearest first.
-const layers = [
-  { dx: 4, dy: 4, cls: 'layer-1' },
-  { dx: 8, dy: 8, cls: 'layer-2' }
-]
+// Keep the contours independent of font loading so the facets always meet the stems.
+const a = 'm0 45c0-23 16-39 38-39q11 0 19 7l18-9-4 55q-1 13 7 20h-25l-3-9q-9 11-23 11c-18 0-27-15-27-36z m24 0c0 13 5 19 12 19q9 0 14-11l2-25q-4-6-11-6c-10 0-17 10-17 23z'
+const lettering = [
+  'M7 131Q18 123 21 104L32 41Q34 33 21 22L59 22 78 79 109 22H143Q132 30 132 43L130 104Q129 119 140 127L99 127Q106 120 106 106L108 59 72 133 47 59 40 109Q38 120 47 126Z',
+  `M148 44${a}`,
+  'M233 123Q237 117 238 104L241 71Q242 62 235 56L264 46 264 59Q277 46 292 48C309 50 311 63 310 78L308 105Q307 117 315 123H279Q284 117 284 106L286 79Q287 65 278 66Q269 66 263 76L261 106Q260 117 267 123Z',
+  `M324 44${a}`,
+  'M531 89Q517 128 480 128C449 128 432 108 434 77C436 42 464 17 497 17Q513 17 526 23L537 16 528 57Q517 35 498 35C477 35 463 55 462 79C461 97 471 108 488 108Q511 108 531 89Z',
+  'M537 87C539 63 558 47 582 47C605 47 621 62 619 85C617 109 599 126 575 126C551 126 535 110 537 87Z M554 87Q575 83 581 60Q581 82 602 85Q580 90 575 113Q575 91 554 87Z',
+  'M625 123Q632 117 633 104L635 73Q636 63 629 57L658 47 658 64Q669 45 689 48L681 73Q666 65 657 84L655 105Q654 117 662 123Z',
+  'M758 101Q748 126 718 126C695 126 682 110 685 87C688 63 706 47 729 47Q760 47 759 81L708 97Q711 109 728 109Q742 109 758 101Z M708 84L737 74Q738 62 727 62Q712 62 708 84Z'
+].join(' ')
+const star = 'M0-13Q1-1 10 0Q1 1 0 13Q-1 1-10 0Q-1-1 0-13Z'
 
-// Sine wave across two widths so translating by one width loops seamlessly.
-function crestLine(level: number, amp: number, length: number, phase = 0) {
-  const pts: string[] = []
-  for (let x = 0; x <= W * 2; x += 8) {
-    pts.push(`${x} ${(level + Math.sin((x / length) * Math.PI * 2 + phase) * amp).toFixed(2)}`)
-  }
-  return `M${pts.join(' L')}`
-}
-const body = (line: string) => `${line} L${W * 2} ${H} L0 ${H} Z`
+// Each curve ends at the same height and slope so a one-period translation loops.
+const wave = (level: number, amplitude: number) =>
+  `M0 ${level}` + `c32 ${-amplitude} 48 ${-amplitude} 80 0s48 ${amplitude} 80 0`.repeat(6) + 'V160H0Z'
 
-const backWave = body(crestLine(SURFACE - 3, 4, 130, 1.4))
-const crest = crestLine(SURFACE, 5, 104)
-const frontWave = body(crest)
-
-// Deterministic so the prerendered HTML matches hydration.
+const surface = wave(76, 10)
+const current = wave(70, -8)
 const bubbles = [
-  { x: 40, r: 2.4, dur: 4.2, delay: 0 },
-  { x: 92, r: 1.6, dur: 3.4, delay: 1.1 },
-  { x: 150, r: 2.8, dur: 5.0, delay: 2.3 },
-  { x: 205, r: 1.8, dur: 3.8, delay: 0.6 },
-  { x: 262, r: 2.2, dur: 4.6, delay: 1.8 },
-  { x: 318, r: 1.5, dur: 3.2, delay: 2.9 },
-  { x: 365, r: 2.6, dur: 4.4, delay: 0.3 },
-  { x: 418, r: 1.9, dur: 3.6, delay: 1.5 },
-  { x: 470, r: 2.3, dur: 4.8, delay: 2.6 }
+  [36, 2.8], [75, 1.9], [118, 3.4], [160, 2], [209, 3], [250, 2.4],
+  [294, 3.1], [337, 2.5], [385, 1.8], [450, 3.3], [482, 2.1], [555, 2.6],
+  [606, 3.2], [645, 2.2], [698, 3.1], [731, 2.2]
 ]
-
-const sparkles = [
-  { x: 70, y: 80, r: 4, delay: 0 },
-  { x: 178, y: 70, r: 3, delay: 1.2 },
-  { x: 300, y: 74, r: 4.5, delay: 0.6 },
-  { x: 402, y: 72, r: 3.2, delay: 1.8 },
-  { x: 488, y: 84, r: 3.6, delay: 2.4 }
-]
-const star = (r: number) =>
-  `M0 ${-r} Q0 0 ${r} 0 Q0 0 0 ${r} Q0 0 ${-r} 0 Q0 0 0 ${-r}Z`
 </script>
 
 <template>
-  <svg class="mana-title" :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="Mana Core">
+  <svg class="mana-title" viewBox="0 0 768 164" role="img" aria-label="Mana Core">
     <defs>
-      <path id="mana-title-arc" :d="ARC" />
-      <clipPath id="mana-title-clip">
-        <text class="glyphs"><textPath href="#mana-title-arc" startOffset="50%">Mana Core</textPath></text>
-      </clipPath>
-      <linearGradient id="mana-title-liquid" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" style="stop-color: color-mix(in srgb, var(--mc-accent-1) 70%, white)" />
-        <stop offset=".35" style="stop-color: var(--mc-accent-1)" />
-        <stop offset="1" style="stop-color: var(--mc-accent-3)" />
+      <path id="mc-letters" :d="lettering" fill-rule="evenodd" clip-rule="evenodd"/>
+      <clipPath id="mc-face"><use href="#mc-letters"/></clipPath>
+      <linearGradient id="mc-crystal" gradientUnits="userSpaceOnUse" x1="0" y1="17" x2="0" y2="130">
+        <stop stop-color="white"/>
+        <stop offset=".28" stop-color="var(--ice)"/>
+        <stop offset=".57" stop-color="var(--mc-accent-3)"/>
       </linearGradient>
-      <radialGradient id="mana-title-glow" cx=".5" cy=".5" r=".5">
-        <stop offset="0" stop-color="#fff" stop-opacity=".55" />
-        <stop offset="1" stop-color="#fff" stop-opacity="0" />
+      <linearGradient id="mc-mana" gradientUnits="userSpaceOnUse" x1="0" y1="66" x2="0" y2="131">
+        <stop stop-color="var(--foam)"/>
+        <stop offset=".32" stop-color="var(--mc-accent-1)"/>
+        <stop offset=".78" stop-color="var(--mc-accent-2)"/>
+        <stop offset="1" stop-color="var(--mc-accent-3)"/>
+      </linearGradient>
+      <radialGradient id="mc-bubble" fx=".32" fy=".25">
+        <stop stop-color="white"/>
+        <stop offset=".42" stop-color="white" stop-opacity=".18"/>
+        <stop offset="1" stop-color="white" stop-opacity=".9"/>
       </radialGradient>
+      <linearGradient id="mc-edge" x2="0" y2="1">
+        <stop stop-color="var(--rim)"/>
+        <stop offset="1" stop-color="var(--mc-accent-2)"/>
+      </linearGradient>
+      <pattern id="mc-cut" patternUnits="userSpaceOnUse" width="156" height="130">
+        <path fill="white" opacity=".24" d="M0 104 31 66 60 130Z M95 0 68 90 119 52Z M125 106 156 104 156 49Z"/>
+        <path fill="var(--deep)" opacity=".24" d="M0 49 31 66 0 104Z M31 66 68 90 60 130Z M68 90 119 52 125 106Z M125 106 156 104 156 130Z"/>
+      </pattern>
     </defs>
 
-    <text
-      v-for="l in [...layers].reverse()"
-      :key="l.cls"
-      class="glyphs"
-      :class="l.cls"
-      :transform="`translate(${l.dx} ${l.dy})`"
-    ><textPath href="#mana-title-arc" startOffset="50%">Mana Core</textPath></text>
-
-    <g clip-path="url(#mana-title-clip)">
-      <!-- empty part of the vessel -->
-      <rect :width="W" :height="H" class="glass" />
-
-      <!-- liquid -->
-      <g class="flow slow"><path :d="backWave" class="back" /></g>
-      <g class="flow"><path :d="frontWave" fill="url(#mana-title-liquid)" /></g>
-      <g class="flow"><path :d="crest" class="crest" /></g>
-
-      <!-- drifting light inside the liquid -->
-      <ellipse class="swirl" cx="120" cy="78" rx="90" ry="22" fill="url(#mana-title-glow)" />
-      <ellipse class="swirl late" cx="380" cy="78" rx="100" ry="20" fill="url(#mana-title-glow)" />
-
-      <circle
-        v-for="(b, i) in bubbles"
-        :key="`b${i}`"
-        class="bubble"
-        :cx="b.x"
-        :cy="H - 18"
-        :r="b.r"
-        :style="{ animationDuration: `${b.dur}s`, animationDelay: `${b.delay}s` }"
-      />
-
-      <g v-for="(s, i) in sparkles" :key="`s${i}`" :transform="`translate(${s.x} ${s.y})`">
-        <path class="sparkle" :d="star(s.r)" :style="{ animationDelay: `${s.delay}s` }" />
+    <use href="#mc-letters" y="6" fill="var(--deep)" stroke="var(--deep)" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#mc-letters" y="3" fill="var(--mc-accent-3)" stroke="var(--mc-accent-3)" stroke-width="3" stroke-linejoin="round"/>
+    <use href="#mc-letters" fill="url(#mc-crystal)"/>
+    <g clip-path="url(#mc-face)">
+      <path class="flow current" :d="current" fill="var(--mc-accent-1)" opacity=".58"/>
+      <path class="flow" :d="surface" fill="url(#mc-mana)" stroke="var(--foam)" stroke-width="2.5"/>
+      <g fill="url(#mc-bubble)">
+        <circle
+          v-for="([x, r], i) in bubbles" :key="x" class="bubble"
+          :cx="x" cy="113" :r="r"
+          :style="{ animationDelay: `-${(i * 1.5) % 4}s` }"
+        />
       </g>
+      <rect width="768" height="164" fill="url(#mc-cut)"/>
+      <path class="glint" fill="white" opacity=".22" d="M-120 150-50 0H-4L-74 150Z M-144 150-74 0H-64L-134 150Z"/>
+      <use href="#mc-letters" fill="none" stroke="var(--deep)" stroke-width="8" opacity=".24" y="-3"/>
+      <use href="#mc-letters" fill="none" stroke="white" stroke-width="7" opacity=".38" y="3"/>
     </g>
-
-    <!-- letter outline so the empty top still reads -->
-    <text class="glyphs rim"><textPath href="#mana-title-arc" startOffset="50%">Mana Core</textPath></text>
+    <use href="#mc-letters" fill="none" stroke="url(#mc-edge)" stroke-width="1.5" stroke-linejoin="round"/>
+    <g fill="white">
+      <path :d="star" transform="translate(111 22)"/>
+      <path :d="star" transform="translate(365 50) scale(.7)"/>
+      <path :d="star" transform="translate(515 21) scale(.8)"/>
+      <path :d="star" transform="translate(749 55) scale(.58)"/>
+    </g>
   </svg>
 </template>
 
 <style scoped>
 .mana-title {
+  --foam: color-mix(in srgb, var(--mc-accent-1) 28%, white);
+  --rim: var(--mc-accent-3);
+  --ice: var(--mc-accent-1);
+  --deep: color-mix(in srgb, var(--mc-accent-3) 68%, black);
   display: block;
-  width: min(560px, 90vw);
+  width: 100%;
   height: auto;
-  overflow: visible;
 }
-.layer-1 { fill: color-mix(in srgb, var(--mc-accent-2) 70%, black); }
-.layer-2 { fill: color-mix(in srgb, var(--mc-accent-3) 70%, black); }
-.glyphs {
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  font-size: 100px;
-  font-weight: 700;
-  letter-spacing: -3.5px;
-  text-anchor: middle;
+:root.dark .mana-title {
+  --rim: white;
+  --ice: color-mix(in srgb, var(--mc-accent-1) 40%, white);
 }
-.glass { fill: color-mix(in srgb, var(--mc-accent-2) 14%, var(--vp-c-bg)); }
-.back { fill: var(--mc-accent-2); opacity: .55; }
-.crest { fill: none; stroke: color-mix(in srgb, var(--mc-accent-1) 50%, white); stroke-width: 1.6; opacity: .9; }
-.rim {
-  fill: none;
-  stroke: color-mix(in srgb, var(--mc-accent-1) 55%, transparent);
-  stroke-width: 1.2;
-}
-.bubble { fill: #fff; opacity: 0; }
-.sparkle { fill: #fff; opacity: .9; }
-
-.flow, .swirl, .bubble, .sparkle { transform-box: fill-box; transform-origin: center; }
-.flow { animation: mana-flow 6s linear infinite; transform-box: view-box; transform-origin: 0 0; }
-.flow.slow { animation-duration: 9s; animation-direction: reverse; }
-.swirl { animation: mana-swirl 7s ease-in-out infinite alternate; }
-.swirl.late { animation-delay: -3.5s; }
-.bubble { animation: mana-rise 4s ease-in infinite; }
-.sparkle { animation: mana-twinkle 2.6s ease-in-out infinite; }
-
-@keyframes mana-flow { to { transform: translateX(-520px); } }
-@keyframes mana-swirl { to { transform: translateX(60px) scale(1.2); } }
-@keyframes mana-rise {
-  0% { transform: translateY(0); opacity: 0; }
-  15% { opacity: .7; }
-  85% { opacity: .5; }
-  100% { transform: translateY(-52px); opacity: 0; }
-}
-@keyframes mana-twinkle {
-  0%, 100% { transform: scale(.4) rotate(0deg); opacity: .2; }
-  50% { transform: scale(1) rotate(45deg); opacity: .95; }
+.bubble { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow { animation: mana-flow 2s linear infinite; }
+  .current { animation-duration: 4s; animation-direction: reverse; }
+  .bubble { animation: mana-rise 4s ease-in infinite; }
+  .bubble:nth-child(3n) { animation-duration: 2s; }
+  @keyframes mana-flow {
+    to { transform: translateX(-160px); }
+  }
+  @keyframes mana-rise {
+    0% { transform: translateY(9px); opacity: 0; }
+    25%, 70% { opacity: .78; }
+    100% { transform: translate(3px, -39px); opacity: 0; }
+  }
+  .glint { animation: mana-glint 8s ease-in-out infinite; }
+  @keyframes mana-glint {
+    0%, 65% { transform: translateX(0); }
+    98%, 100% { transform: translateX(930px); }
+  }
 }
 </style>

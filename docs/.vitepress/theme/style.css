@@ -120,6 +120,11 @@ html.nsfw-hidden .is-nsfw { display: none !important; }
    Nav — logo left, icon buttons grouped in a pill on the right
    ------------------------------------------------------------------------ */
 .VPNavBar .title { font-weight: 700; font-size: 17px; gap: 4px; }
+@media (max-width: 367px) {
+  .VPNavBar .content-body { column-gap: 0; }
+  .VPNavBarTitle .title { font-size: 15px; gap: 0; }
+  .VPNavBarTitle .title .logo { margin-right: 4px; }
+}
 .VPNavBar.has-sidebar .content-body,
 .VPNavBar .content-body { background: transparent !important; }
 .VPNavBar:not(.home) .divider-line,

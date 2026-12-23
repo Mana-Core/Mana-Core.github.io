@@ -100,6 +100,7 @@ const isExternal = (link: string) => /^https?:/.test(link)
 
 <style scoped>
 .hero {
+  grid-template-columns: minmax(0, 1fr);
   position: relative;
   display: grid;
   justify-items: center;
@@ -121,6 +122,7 @@ const isExternal = (link: string) => /^https?:/.test(link)
 }
 
 .title {
+  width: min(600px, 100%);
   position: relative;
   margin: 0;
   border: 0;
